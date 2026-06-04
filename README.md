@@ -82,14 +82,31 @@ npm i -g @anthropic-ai/opencode   # or your package manager
 
 Interact via `C-c ; x` (ask) or `C-c ; r` (review region).
 
+## Documentation
+
+See [`doc/index.org`](doc/index.org) for:
+
+- [Setup Guide](doc/setup.org) — installation, fonts, API keys
+- [Keybindings Reference](doc/keybindings.org) — complete keybinding tree, god-mode mappings
+- [AI Hub](doc/ai-hub.org) — gptel, org-ai, aider, opencode workflows
+- [Architecture & Decisions](doc/architecture.org) — design rationale, rejected alternatives, deferred features
+- [FAQ](doc/faq.org) — common issues, troubleshooting
+
 ## Structure
 
 ```
 ~/.emacs.d/
 ├── init.el          # Full configuration
 ├── ratty.toml       # Ratty GPU terminal config
-├── .gitignore       # Excludes straight/ and runtime state
-└── README.md        # This file
+├── .gitignore
+├── README.md
+└── doc/             # Full documentation (org-mode)
+    ├── index.org
+    ├── setup.org
+    ├── keybindings.org
+    ├── ai-hub.org
+    ├── architecture.org
+    └── faq.org
 ```
 
 ## Architecture

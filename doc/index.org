@@ -1,0 +1,37 @@
+#+TITLE: dustty — Documentation Index
+#+OPTIONS: toc:2 num:t
+
+* Overview
+
+  /dustty/ is a minimal, AI-native Emacs configuration built on [[https://github.com/rougier/nano-emacs][Nano Emacs]].
+  It runs as a terminal-first daemon, optionally inside the [[https://github.com/orhun/ratty][Ratty]] GPU terminal emulator.
+
+* Quick Navigation
+
+  | I want to...                      | Go to                             |
+  |-----------------------------------+-----------------------------------|
+  | Set up from scratch               | [[file:setup.org][setup.org]]               |
+  | See all keybindings               | [[file:keybindings.org][keybindings.org]]     |
+  | Configure AI providers            | [[file:ai-hub.org][ai-hub.org]]             |
+  | Understand design decisions       | [[file:architecture.org][architecture.org]]   |
+  | Fix a problem                     | [[file:faq.org][faq.org]]                   |
+
+* Documents
+
+  - [[file:setup.org][setup.org]] :: Full installation — fonts, dependencies, first run, ratty, API keys
+  - [[file:keybindings.org][keybindings.org]] :: Complete keybinding tree, god-mode mapping, conflicts
+  - [[file:ai-hub.org][ai-hub.org]] :: gptel, org-ai, aider, opencode — unified AI workflows
+  - [[file:architecture.org][architecture.org]] :: Design rationale, rejected alternatives, deferred phases
+  - [[file:faq.org][faq.org]] :: Common issues, terminal quirks, troubleshooting
+
+* External Links
+
+  - [[https://github.com/rougier/nano-emacs][Nano Emacs]] — the visual foundation
+  - [[https://github.com/orhun/ratty][Ratty]] — GPU-rendered terminal emulator with 3D graphics
+  - [[https://github.com/karthink/gptel][gptel]] — multi-backend LLM client
+  - [[https://github.com/tninja/aider.el][aider.el]] — AI pair programming
+  - [[https://github.com/rksm/org-ai][org-ai]] — AI blocks in org-mode
+
+# Local Variables:
+# eval: (org-mode)
+# End:

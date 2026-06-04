@@ -1,0 +1,177 @@
+#+TITLE: Setup Guide
+#+OPTIONS: toc:2 num:t
+
+* Requirements
+
+  - =GNU Emacs 29+= (tested on 30.2)
+  - =Git=
+  - =cmake= (for vterm compilation)
+  - =Fira Code= and =Roboto Mono= fonts
+  - =Java= runtime (for plantuml.jar)
+
+  Optional:
+  - [[https://github.com/orhun/ratty][Ratty]] GPU terminal emulator
+  - =basedpyright= (Python LSP, pip install)
+  - =opencode= CLI (AI agent)
+  - =ollama= (local LLM runtime)
+
+* Fonts
+
+** macOS
+
+  #+begin_src sh
+  brew install font-fira-code font-roboto-mono
+  #+end_src
+
+** Linux
+
+  #+begin_src sh
+  # Debian/Ubuntu
+  mkdir -p ~/.local/share/fonts
+  # Download FiraCode .ttf files and place them in ~/.local/share/fonts/
+  fc-cache -fv
+
+  # Or via Homebrew on Linux
+  brew install font-fira-code font-roboto-mono
+  #+end_src
+
+** Verify
+
+  #+begin_src sh
+  fc-list | grep "Fira Code"
+  fc-list | grep "Roboto Mono"
+  #+end_src
+
+* Clone and Install
+
+  #+begin_src sh
+  # If you already have an Emacs config, back it up first
+  mv ~/.emacs.d ~/.emacs.d.bak
+
+  # Clone dustty
+  git clone https://github.com/alhaymoni94/dustty.git ~/.emacs.d
+  #+end_src
+
+* First Run
+
+  The first launch will install all packages via =straight.el=. This can take
+  2–5 minutes depending on network speed.
+
+  #+begin_src sh
+  # Start the emacs daemon (you'll see package cloning output)
+  emacs --daemon
+  #+end_src
+
+  If anything goes wrong:
+
+  #+begin_src sh
+  # Debug the init file
+  emacs --debug-init
+  #+end_src
+
+* Connect
+
+  #+begin_src sh
+  # From any terminal
+  emacsclient -nw
+  #+end_src
+
+  The socket lives at =/run/user/$UID/emacs/server= on Linux.
+
+* Ratty GPU Terminal
+
+  #+begin_src sh
+  cargo install ratty
+
+  # Symlink the bundled config
+  mkdir -p ~/.config/ratty
+  cp ~/.emacs.d/ratty.toml ~/.config/ratty/
+  #+end_src
+
+  Then launch =ratty= and run =emacsclient -nw= inside it.
+
+* PlantUML
+
+  #+begin_src sh
+  # Download the jar
+  curl -fLo ~/bin/plantuml.jar \
+    https://github.com/plantuml/plantuml/releases/download/v1.2024.8/plantuml-1.2024.8.jar
+
+  # Ensure Java is available
+  java -version
+  #+end_src
+
+* Python LSP
+
+  #+begin_src sh
+  # Install basedpyright (preferred) or pyright
+  pip install basedpyright
+
+  # Verify
+  basedpyright-langserver --version
+  #+end_src
+
+* API Keys (for AI features)
+
+  #+begin_src sh
+  # Claude (Anthropic) — primary
+  export ANTHROPIC_API_KEY="sk-ant-..."
+
+  # Optional: OpenAI (for org-ai fallback)
+  export OPENAI_API_KEY="sk-..."
+
+  # Add these to your shell profile (~/.zshrc, ~/.bashrc)
+  #+end_src
+
+  The daemon reads these from the environment. Restart after setting:
+
+  #+begin_src sh
+  pkill emacs
+  emacs --daemon
+  #+end_src
+
+* Ollama (local LLM)
+
+  #+begin_src sh
+  # Install ollama
+  curl -fsSL https://ollama.com/install.sh | sh
+
+  # Pull models used by gptel
+  ollama pull llama3.2:latest
+  ollama pull codellama:latest
+  ollama pull mistral:latest
+  #+end_src
+
+* opencode CLI
+
+  #+begin_src sh
+  # Install via your package manager or npm
+  npm install -g @anthropic-ai/opencode
+  # or: pip install opencode
+  # or: cargo install opencode
+
+  # Verify
+  opencode --version
+  #+end_src
+
+  Used via =C-c ; x= (ask) and =C-c ; r= (review region) inside Emacs.
+
+* Updating Packages
+
+  Packages are managed by =straight.el=. To update:
+
+  1. Open Emacs (=emacsclient -nw=)
+  2. =M-x straight-pull-all= (fetch latest from each repo)
+  3. =M-x straight-rebuild-all= (recompile)
+  4. Restart daemon
+
+* File Structure After Install
+
+  #+begin_example
+  ~/.emacs.d/
+  ├── init.el            # Main configuration
+  ├── straight/          # Package manager + repos (gitignored)
+  ├── doc/               # Documentation (you are here)
+  ├── ratty.toml         # Ratty terminal config
+  └── README.md
+  #+end_example

@@ -1,0 +1,192 @@
+#+TITLE: Keybindings Reference
+#+OPTIONS: toc:2 num:t
+
+* Design Philosophy
+
+  - =C-c LETTER= is reserved for user customization (Emacs convention).
+  - =C-c a= is org-agenda (canonical binding, not overridden).
+  - =C-c ;= is the AI hub prefix (=; = pause, think).
+  - =C-c n= is org-roam.
+  - =C-c e= is eglot/LSP.
+  - =C-c p= is completion-at-point.
+  - =Esc= enters god-mode (modifier lock — see [[God Mode][below]]).
+
+* God Mode
+
+  God mode lets you press =Esc= once, then any key acts as if =Ctrl= is held.
+  No chording. No modal confusion with tmux.
+
+  | You press            | Emacs sees | Action              |
+  |----------------------+------------+---------------------|
+  | =Esc n=              | =C-n=      | next-line           |
+  | =Esc p=              | =C-p=      | previous-line       |
+  | =Esc f=              | =C-f=      | forward-char        |
+  | =Esc b=              | =C-b=      | backward-char       |
+  | =Esc a=              | =C-a=      | beginning-of-line   |
+  | =Esc e=              | =C-e=      | end-of-line         |
+  | =Esc d=              | =C-d=      | delete-char         |
+  | =Esc k=              | =C-k=      | kill-line           |
+  | =Esc w=              | =C-w=      | kill-region         |
+  | =Esc y=              | =C-y=      | yank (paste)        |
+  | =Esc /               | =C-/=      | undo                |
+  | =Esc Space=          | =C-Space=  | set-mark            |
+
+  For multi-key prefixes:
+
+  | You press            | Emacs sees | Action              |
+  |----------------------+------------+---------------------|
+  | =Esc x f=            | =C-x C-f=  | find-file           |
+  | =Esc x s=            | =C-x C-s=  | save-buffer         |
+  | =Esc x b=            | =C-x b=    | consult-buffer      |
+  | =Esc x k=            | =C-x k=    | kill-buffer         |
+  | =Esc x 2=            | =C-x 2=    | split-window-below  |
+  | =Esc x 3=            | =C-x 3=    | split-window-right  |
+  | =Esc x 0=            | =C-x 0=    | delete-window       |
+  | =Esc x 1=            | =C-x 1=    | delete-other-windows|
+  | =Esc x o=            | =C-x o=    | other-window        |
+  | =Esc x g=            | =C-x g=    | magit-status        |
+  | =Esc c ;=            | =C-c ;=    | AI hub prefix       |
+
+  #+begin_note
+  Press =Esc Esc= for a literal Escape key (e.g., to close a transient menu).
+  Press =Esc .= to repeat the last god-mode command.
+  #+end_note
+
+  **God mode auto-activates** in all buffers except:
+  - minibuffer
+  - vterm (terminal inputs use raw keys)
+  - comint buffers (aider, shell)
+
+* C-x Prefix — Application Commands
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-x C-f=    | find-file                     |
+  | =C-x C-s=    | save-buffer                   |
+  | =C-x C-w=    | write-file (save as)          |
+  | =C-x C-c=    | save-buffers-kill-terminal    |
+  | =C-x C-r=    | consult-recent-file           |
+  | =C-x b=      | consult-buffer                |
+  | =C-x k=      | kill-buffer                   |
+  | =C-x 2=      | split-window-below            |
+  | =C-x 3=      | split-window-right            |
+  | =C-x 0=      | delete-window                 |
+  | =C-x 1=      | delete-other-windows          |
+  | =C-x o=      | other-window                  |
+  | =C-x C-b=    | list-buffers                  |
+  | =C-x g=      | magit-status                  |
+  | =C-x t 2=    | tab-new                       |
+  | =C-x t 0=    | tab-close                     |
+  | =C-x t n=    | tab-next                      |
+  | =C-x t p=    | tab-previous                  |
+  | =C-x C-+=    | text-scale-adjust (zoom in)   |
+  | =C-x C--=    | text-scale-adjust (zoom out)  |
+
+* C-c Prefix — User Commands
+
+  | Key          | Command                       | Mode        |
+  |--------------+-------------------------------+-------------|
+  | =C-c a=      | org-agenda                    | global      |
+  | =C-c c=      | org-capture                   | global      |
+  | =C-c l=      | org-store-link                | global      |
+  | =C-c v=      | vterm                         | global      |
+  | =C-c .=      | repeat (god-mode)             | global      |
+
+* C-c ; Prefix — AI Hub
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-c ; ;=    | gptel (chat buffer)           |
+  | =C-c ; s=    | gptel-send (region/buffer)    |
+  | =C-c ; x=    | opencode-ask                  |
+  | =C-c ; r=    | opencode-review-region        |
+  | =C-c ; p=    | aider-transient-menu          |
+
+* C-c n Prefix — Org-roam
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-c n f=    | org-roam-node-find            |
+  | =C-c n i=    | org-roam-node-insert          |
+  | =C-c n c=    | org-roam-capture              |
+  | =C-c n t=    | org-roam-tag-add              |
+  | =C-c n l=    | org-roam-buffer-toggle        |
+
+* C-c e Prefix — Eglot (LSP)
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-c e f=    | eglot-format                  |
+  | =C-c e r=    | eglot-rename                  |
+  | =C-c e a=    | eglot-code-actions            |
+  | =C-c e d=    | xref-find-definitions         |
+  | =C-c e R=    | xref-find-references          |
+  | =C-c e h=    | eldoc-box-help-at-point       |
+
+* C-c p Prefix — Completion (cape)
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-c p p=    | completion-at-point           |
+  | =C-c p t=    | complete-tag                  |
+  | =C-c p d=    | cape-dabbrev                  |
+  | =C-c p f=    | cape-file                     |
+  | =C-c p k=    | cape-keyword                  |
+  | =C-c p l=    | cape-line                     |
+
+* M-g Prefix — Navigation (consult)
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =M-g g=      | consult-ripgrep               |
+  | =M-g f=      | consult-find                  |
+  | =M-g i=      | imenu                         |
+  | =M-g n=      | next-error                    |
+  | =M-g p=      | previous-error                |
+
+* Meta Keybindings
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =M-x=        | execute-extended-command      |
+  | =M-y=        | consult-yank-pop              |
+  | =M-/=        | dabbrev-expand                |
+  | =M-w=        | kill-ring-save (copy)         |
+  | =M-f=        | forward-word                  |
+  | =M-b=        | backward-word                 |
+  | =M-d=        | kill-word                     |
+  | =M-a=        | backward-sentence             |
+  | =M-e=        | forward-sentence              |
+  | =M-{=        | backward-paragraph            |
+  | =M-}=        | forward-paragraph             |
+  | =M-<=        | beginning-of-buffer           |
+  | =M->=        | end-of-buffer                 |
+  | =M-%=        | query-replace                 |
+
+* Search
+
+  | Key          | Command                       |
+  |--------------+-------------------------------|
+  | =C-s=        | isearch-forward               |
+  | =C-r=        | isearch-backward              |
+  | =M-s l=      | consult-line                  |
+  | =M-s o=      | occur                         |
+
+* Key Conflicts — Resolved
+
+  | Conflict                          | Resolution                          |
+  |-----------------------------------+-------------------------------------|
+  | =C-c a= (org-agenda vs AI)        | AI uses =C-c ;= prefix              |
+  | =C-c ;= unused in vanilla Emacs   | Chosen as AI prefix (=;= = pause)   |
+  | =C-x= (cut in CUA mode)           | No CUA — pure Emacs keys            |
+  | =C-z= (suspend vs undo)           | =C-z= stays as suspend; undo is =C-/(Esc /)= |
+
+* Which-Key
+
+  After any prefix key (=C-x=, =C-c=, =C-c ;=, etc.), wait 0.5 seconds
+  and =which-key= displays a popup of available commands.
+
+  | Setting                    | Value  |
+  |----------------------------+--------|
+  | =which-key-idle-delay=     | 0.5    |
+  | =which-key-min-display-lines= | 4   |

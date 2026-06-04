@@ -1,0 +1,220 @@
+#+TITLE: AI Hub
+#+OPTIONS: toc:2 num:t
+
+* Architecture
+
+  gptel is the central hub for all LLM interaction. Other AI tools
+  (org-ai, aider, opencode) complement it for specific workflows.
+
+  #+begin_example
+                        ┌─────────────┐
+                        │   gptel     │  ← chat, send buffer/region
+                        │  (hub)      │
+                        └──┬───┬───┬──┘
+                           │   │   │
+              ┌────────────┘   │   └────────────┐
+              ▼                ▼                ▼
+        ┌─────────┐    ┌──────────┐     ┌───────────┐
+        │ Claude  │    │ Ollama   │     │ opencode  │
+        │ (cloud) │    │ (local)  │     │ (async)   │
+        └─────────┘    └──────────┘     └───────────┘
+              │                │                │
+              ▼                ▼                ▼
+        ┌─────────┐    ┌──────────┐     ┌───────────┐
+        │ org-ai  │    │ org-ai   │     │ *opencode*│
+        │ (blocks)│    │ (blocks) │     │ buffer    │
+        └─────────┘    └──────────┘     └───────────┘
+  #+end_example
+
+* gptel — Multi-Backend Chat
+
+** Keybindings
+
+  | Key       | Action                     |
+  |-----------+----------------------------|
+  | =C-c '=   | Open gptel chat buffer     |
+  | =C-c RET= | Send region/buffer to LLM  |
+  | =C-c ; ;= | Jump to gptel chat         |
+  | =C-c ; s= | Send to gptel              |
+
+  In gptel chat buffer:
+  | =C-c C-c= | Send prompt                |
+  | =C-c C-k= | Abort response             |
+
+** Backends
+
+  gptel ships with Claude and Ollama configured:
+
+  - =Claude= :: Anthropic API, reads =ANTHROPIC_API_KEY= from environment
+  - =Ollama= :: Local server at =localhost:11434=
+    - Pre-pulled models: =llama3.2:latest=, =codellama:latest=, =mistral:latest=
+
+  Switch backends:
+
+  1. In gptel chat buffer: =M-x gptel-menu=
+  2. Select backend from the menu
+  3. Type your prompt
+
+** Prompt Prefixes
+
+  gptel auto-selects the comment character per mode:
+
+  | Mode          | Prefix |
+  |---------------+--------|
+  | org-mode      | **     |
+  | markdown-mode | ##      |
+  | text-mode     | ##      |
+
+** Adding a New Backend
+
+  #+begin_src elisp
+  ;; In init.el, add:
+  (gptel-make-openai "OpenAI"        ; name
+    :protocol "https"
+    :host "api.openai.com"
+    :key (lambda () (getenv "OPENAI_API_KEY"))
+    :models '("gpt-4o" "gpt-4o-mini"))
+  #+end_src
+
+* org-ai — AI Inside Org Documents
+
+** What it Does
+
+  org-ai lets you embed AI-generated content directly in org-mode buffers.
+  Think: AI-assisted notes, reports, and dashboards.
+
+** Keybindings
+
+  | Key         | Action                  |
+  |-------------+-------------------------|
+  | =M-x org-ai-prompt= | Insert AI block   |
+  | =M-x org-ai-on-region= | Process region  |
+
+** AI Block Syntax
+
+  #+begin_src org
+  ,#+begin_ai
+  Write a summary of the following meeting notes:
+  #+end_ai
+
+  ,#+begin_ai
+  Translate the above to French.
+  #+end_ai
+  #+end_src
+
+  org-ai uses gptel's backend configuration, so it automatically works
+  with Claude, Ollama, or OpenAI depending on what's active.
+
+** Workflow: AI-Generated Org Dashboard
+
+  1. Open an org buffer (=C-x C-f dashboard.org=)
+  2. =C-c a S= (=org-ai-prompt=)
+  3. Type: /Generate a weekly TODO table with categories Work, Personal, and Health/
+  4. The response appears as an org block — ready to edit, clock, tag
+
+* aider.el — AI Pair Programming
+
+** What it Does
+
+  aider is an AI pair programmer that can read your codebase and make edits.
+  aider.el provides the Emacs integration.
+
+** Keybindings
+
+  | Key       | Action                       |
+  |-----------+------------------------------|
+  | =C-c ; p= | Open aider transient menu    |
+
+** Transient Menu
+
+  Press =C-c ; p= to open:
+
+  #+begin_example
+  Aider
+    [o] Open session
+    [a] Add current file
+    [d] Drop current file
+    [r] Reset session
+    [c] Commit changes
+    [q] Quit
+  #+end_example
+
+  The aider buffer runs in a comint buffer (like a terminal inside Emacs).
+  Type your coding request and aider reads the registered files to make changes.
+
+** Workflow: Code Review
+
+  1. Visit a source file (=C-x C-f src/main.py=)
+  2. =C-c ; p o= to open aider session
+  3. aider loads the file automatically
+  4. Type: /Refactor this function to use type hints and add a docstring/
+  5. aider proposes changes — review and accept
+
+* opencode — CLI AI Agent
+
+** What it Does
+
+  opencode is a separate CLI tool for autonomous multi-step AI tasks
+  (research, code generation, project scaffolding, refactoring).
+  dustty integrates it as an async process — output streams into an org buffer.
+
+** Keybindings
+
+  | Key       | Action                  |
+  |-----------+-------------------------|
+  | =C-c ; x= | Send prompt to opencode |
+  | =C-c ; r= | Send region for review  |
+
+** Output Buffer
+
+  Results appear in =*opencode-output*= with:
+
+  - org-mode formatting
+  - The query saved as a heading
+  - Any region context included as a source block
+  - The buffer is read-only after completion
+
+** Workflow: Project-Level Refactor
+
+  1. Open a project buffer
+  2. Select the entire file (=C-x h=)
+  3. =C-c ; r= to send to opencode for review
+  4. Output appears in =*opencode-output*=
+  5. Review suggestions, apply changes manually or via yank
+
+** Workflow: Research
+
+  1. =C-c ; x=
+  2. Prompt: /How do I set up a systemd timer to run a Python script every hour?/
+  3. opencode researches, returns a complete answer in the org buffer
+  4. Save the buffer as a note (=C-x C-w research.org=)
+
+* Provider Switching Strategy
+
+  #+begin_note
+  Claude has rate limits and quota. Ollama is unlimited but slower.
+  Use the right tool for the task.
+  #+end_note
+
+  | Task                  | Provider | Why                       |
+  |-----------------------+----------+---------------------------|
+  | Quick chat/questions  | Claude   | Fast, high-quality         |
+  | Private/code questions| Ollama   | Local, no data leaves      |
+  | Large code generation | Claude   | Better reasoning           |
+  | Night-time tinkering  | Ollama   | No quota anxiety           |
+  | Multi-step automation | opencode | Designed for autonomous    |
+  | Pair programming      | aider    | Git-aware, reads codebase  |
+
+* Troubleshooting
+
+  - =gptel-send= says "No backend" :: Ensure =ANTHROPIC_API_KEY= is set and daemon restarted
+  - Ollama "connection refused" :: =ollama serve= is not running. Start it first.
+  - opencode not found :: Install the CLI: =npm install -g @anthropic-ai/opencode=
+  - aider "model not found" :: Install =aider= CLI first: =pip install aider-chat=
+
+* Reference
+
+  - gptel: https://github.com/karthink/gptel
+  - org-ai: https://github.com/rksm/org-ai
+  - aider.el: https://github.com/tninja/aider.el
+  - opencode: https://github.com/anthropics/opencode

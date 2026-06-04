@@ -1,0 +1,330 @@
+#+TITLE: FAQ & Troubleshooting
+#+OPTIONS: toc:2 num:t
+
+* General
+
+** Emacs daemon won't start
+
+  #+begin_src sh
+  # Debug the init file
+  emacs --debug-init
+  #+end_src
+
+  Common causes:
+  - Missing =ANTHROPIC_API_KEY= (gptel tries to make a backend, which requires the key function to exist).
+  - =straight.el= failed to clone a repo (network issue, retry).
+  - A package failed to compile (check =straight/build/= for errors).
+
+  #+begin_src sh
+  # Force-clean and rebuild everything
+  rm -rf ~/.emacs.d/straight/build/
+  emacs --daemon
+  #+end_src
+
+** Can't find emacsclient socket
+
+  The socket path varies by system.
+
+  #+begin_src sh
+  # Linux (systemd)
+  emacsclient -s /run/user/$UID/emacs/server
+
+  # macOS
+  emacsclient -s /tmp/emacs$UID/server
+
+  # Find the socket
+  find /tmp /run -name server -path "*/emacs*" 2>/dev/null
+  #+end_src
+
+** How do I restart the daemon?
+
+  #+begin_src sh
+  pkill emacs
+  emacs --daemon
+  #+end_src
+
+** How do I update packages?
+
+  1. Connect: =emacsclient -nw=
+  2. =M-x straight-pull-all= (fetch latest commits)
+  3. =M-x straight-rebuild-all= (recompile)
+  4. Restart daemon
+
+* Nano Emacs
+
+** Faces look wrong in terminal
+
+  =M-x nano-refresh-faces= forces nano to reapply all face definitions.
+
+  If colors look washed out, your terminal may not support 24-bit
+  (true color). Ratty supports it. Check:
+
+  #+begin_src sh
+  echo $TERM
+  # Should be xterm-256color or higher
+  #+end_src
+
+** Modeline shows nothing / header-line is blank
+
+  Nano uses =header-line= (top of each window) instead of the traditional
+  =mode-line= (bottom). This is by design. If the header-line is empty,
+  the buffer likely has no mode-specific info to display (e.g., scratch buffer).
+
+  =M-x nano-modeline= manually reloads the modeline.
+
+** Font size is wrong
+
+  In terminal Emacs, font size is controlled by the terminal emulator
+  (Ratty, Alacritty, etc.), not by Emacs. The =nano-font-size= variable
+  only affects GUI Emacs (which dustty doesn't use).
+
+  Adjust ratty's font:
+  #+begin_src sh
+  # In ~/.config/ratty/ratty.toml:
+  [font]
+  size = 14  # or your preference
+  #+end_src
+
+  Or use ratty's keyboard shortcuts: =Ctrl+= (increase), =Ctrl+-= (decrease).
+
+* God Mode
+
+** God mode doesn't activate in vterm
+
+  This is intentional. God mode is disabled in terminal buffers because
+  raw keyboard input is needed for shell interaction. Toggle with:
+
+  =M-x god-local-mode=
+
+** How do I send a literal Escape key?
+
+  Press =Esc Esc= (double-Escape) in god mode.
+
+** How do I type a dot (.) in god mode?
+
+  Since =Esc .= is bound to =god-mode-repeat=, type =Esc .= then =.= again
+  to insert a literal dot. Or press =C-g= to exit the god-mode command loop.
+
+  You can also bind the repeat key to something else. Add to init.el:
+
+  #+begin_src elisp
+  (define-key god-local-mode-map (kbd "z") 'god-mode-repeat)
+  #+end_src
+
+* Completion (Vertico)
+
+** Minibuffer completion doesn't show suggestions
+
+  Ensure vertico is active:
+
+  =M-x vertico-mode=
+
+  If it says "disabled," it might have been toggled off. Re-enable it.
+
+** Orderless matching feels wrong
+
+  Orderless matches any substring by default. Type space-separated terms:
+
+  =ins pack= matches =use-package=, =package-install=, etc.
+
+  For exact prefix matching on files, orderless is configured to use
+  =partial-completion= for file completions. So =~/.e/i= matches =~/.emacs.d/init.el=.
+
+* Eglot (LSP)
+
+** "No LSP server found" for Python
+
+  Install basedpyright:
+
+  #+begin_src sh
+  pip install basedpyright
+  basedpyright-langserver --version
+  #+end_src
+
+  Then reopen the Python buffer or run =M-x eglot=.
+
+** Eglot slow to start
+
+  First launch in a large project may be slow as the server indexes.
+  Subsequent launches are faster.
+
+  Reduce logging:
+
+  #+begin_src elisp
+  (setq eglot-events-buffer-size 0)
+  #+end_src
+
+* Vterm
+
+** Vterm won't compile / cmake not found
+
+  #+begin_src sh
+  # macOS
+  brew install cmake
+
+  # Linux
+  brew install cmake
+  # or: sudo apt install cmake
+  #+end_src
+
+  Rebuild:
+
+  #+begin_src sh
+  rm -rf ~/.emacs.d/straight/build/vterm/
+  emacs --daemon
+  #+end_src
+
+** Vterm clears on exit
+
+  Known vterm behavior. Use =C-c C-c= to send SIGINT instead of =exit= if
+  you want to keep scrollback. Or use =C-x b= to switch buffers without
+  killing vterm.
+
+* Org-mode
+
+** Org-roam slow on first run
+
+  The database builds on first launch. Large directories (>1000 notes)
+  may take a few seconds. Subsequent runs use the cached database.
+
+  Rebuild the database:
+
+  =M-x org-roam-db-sync=
+
+** PlantUML diagrams don't render
+
+  Ensure =plantuml.jar= exists:
+
+  #+begin_src sh
+  ls ~/bin/plantuml.jar
+  #+end_src
+
+  Ensure Java is installed:
+
+  #+begin_src sh
+  java -version
+  #+end_src
+
+  In an org buffer, use the plantuml babel block:
+
+  #+begin_src org
+  ,#+begin_src plantuml :file diagram.png
+  Bob -> Alice : Hello
+  ,#+end_src
+  #+end_src
+
+  Press =C-c C-c= to execute.
+
+** Spell checking not working
+
+  dustty doesn't include spell checking by default (minimal footprint).
+  To add it:
+
+  #+begin_src elisp
+  (use-package flyspell
+    :config (add-hook 'text-mode-hook 'flyspell-mode))
+
+  (use-package jinx  ; faster, lighter alternative
+    :config (global-jinx-mode 1))
+  #+end_src
+
+* AI
+
+** gptel says "No API key found"
+
+  Ensure the environment variable is set and the daemon was started
+  /after/ setting it:
+
+  #+begin_src sh
+  export ANTHROPIC_API_KEY="sk-ant-..."
+  pkill emacs
+  emacs --daemon
+  #+end_src
+
+  Verify from inside Emacs: =M-x getenv RET ANTHROPIC_API_KEY=
+
+** Ollama connection refused
+
+  Start Ollama:
+
+  #+begin_src sh
+  ollama serve
+  #+end_src
+
+  Verify: =curl http://localhost:11434/api/tags=
+
+** opencode not found
+
+  #+begin_src sh
+  which opencode
+  #+end_src
+
+  If missing, install it for your platform. The integration uses the
+  =opencode= binary from PATH.
+
+** aider says "model not found"
+
+  Ensure =aider= CLI is installed:
+
+  #+begin_src sh
+  pip install aider-chat
+  #+end_src
+
+  aider.el calls the =aider= binary. Verify: =aider --version=
+
+* Terminal (ratty)
+
+** Ratty shows blank screen / rendering glitch
+
+  Ensure GPU drivers are installed:
+
+  #+begin_src sh
+  # Linux (Intel)
+  sudo apt install mesa-vulkan-drivers
+
+  # Verify Vulkan
+  vulkaninfo | head -5
+  #+end_src
+
+** Font looks different in ratty vs screenshot
+
+  Ratty uses its own font configuration (=~/.config/ratty/ratty.toml=).
+  The bundled ratty.toml uses DejaVu Sans Mono (fallback-safe). Change
+  to Fira Code in the config:
+
+  #+begin_src toml
+  [font]
+  family = "Fira Code"
+  #+end_src
+
+* Persistence
+
+** Recent files list is empty
+
+  =recentf-mode= is enabled. If it's empty, the file was cleaned:
+
+  =M-x recentf-open-files=
+
+  Increase the limit:
+
+  #+begin_src elisp
+  (setq recentf-max-saved-items 500)
+  #+end_src
+
+** Histories are lost between restarts
+
+  =savehist-mode= is enabled. Ensure the save file exists:
+
+  #+begin_src sh
+  ls ~/.emacs.d/history
+  #+end_src
+
+  If it's missing, =savehist= saves on exit. Kill Emacs gracefully with
+  =C-x C-c= rather than =pkill -9=.
+
+* Still Stuck?
+
+  - Check =*Messages*= buffer: =C-x b *Messages* RET=
+  - Run with debug: =pkill emacs; emacs --debug-init=
+  - Check the daemon log: =cat /tmp/emacs-daemon.log= (if using the nohup method)
+  - File an issue: [[https://github.com/alhaymoni94/dustty/issues]]

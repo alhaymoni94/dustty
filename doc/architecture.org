@@ -1,0 +1,264 @@
+#+TITLE: Architecture & Decisions
+#+OPTIONS: toc:2 num:t
+
+* Philosophy
+
+  /dustty/ is built on three principles:
+
+  1. *Minimal footprint* — no unused packages, no visual clutter, terminal-first.
+  2. *Emacs as platform* — not just an editor; a programmable rendering engine for AI output, org dashboards, and project workflows.
+  3. *Composable, not monolithic* — each package is independently replacable. No vendor lock-in.
+
+* Layer Diagram
+
+  #+begin_example
+  ┌───────────────────────────────────────────────┐
+  │                Ratty (GPU shell)              │  ← 3D terminal
+  │  ┌─────────────────────────────────────────┐  │
+  │  │              emacs -nw                   │  │
+  │  │  ┌───────────┬──────────┬────────────┐  │  │
+  │  │  │  AI Hub   │ Org Dash │ Code + LSP │  │  │
+  │  │  │  gptel    │ roam     │ eglot      │  │  │
+  │  │  │  org-ai   │ agenda   │ magit      │  │  │
+  │  │  │  opencode │ capture  │ vterm      │  │  │
+  │  │  │  aider    │ plantuml │            │  │  │
+  │  │  └───────────┴──────────┴────────────┘  │  │
+  │  └─────────────────────────────────────────┘  │
+  │  nano-emacs styling (Nord dark + header-line) │
+  └───────────────────────────────────────────────┘
+  #+end_example
+
+* Decision Records
+
+  Each record documents a design choice, the alternatives considered,
+  and the rationale.
+
+** DR-001: Nano Emacs over Doom Emacs
+
+  - Date :: 2026-06-04
+  - Chosen :: [[https://github.com/rougier/nano-emacs][Nano Emacs]]
+  - Rejected :: Doom Emacs, Spacemacs, Prelude, vanilla
+
+  Doom Emacs provides a rich, batteries-included experience but:
+
+  - Heavily reliant on its own module system (=doom!=) and CLI (=doom sync=).
+  - Evil-mode everywhere, which conflicted with the user's CUA/tmux background.
+  - Large attack surface: hundreds of packages, many unused.
+  - Hard to customize without understanding Doom's macro layer.
+
+  Nano Emacs is a set of ~20 small =.el= files with zero dependencies.
+  It provides visual styling (faces, modeline, layout) without dictating
+  your package choices. This fits the "composable, not monolithic" principle.
+
+  *Tradeoff:* Nano gives no package manager, no language support, no
+  completion framework. But this is by design — we pick exactly the
+  packages we need via =straight.el= + =use-package=.
+
+** DR-002: God Mode over Evil Mode
+
+  - Date :: 2026-06-04
+  - Chosen :: [[https://github.com/emacsorphanage/god-mode][god-mode]]
+  - Rejected :: evil-mode, Meow, vanilla Emacs keys, CUA mode
+
+  The user's workflow involves tmux, terminal emulators, and CUA-style
+  muscle memory. Evil mode's modal editing (normal/insert/visual) added
+  cognitive load that conflicted with these workflows.
+
+  God mode provides:
+  - =Esc= as a modifier lock — no modes, no state confusion.
+  - All Emacs keybindings work 1:1 (=Esc x f= = =C-x C-f=).
+  - Zero package dependencies.
+  - No conflict with tmux prefix keys or ratty 3D shortcuts.
+
+  *Tradeoff:* Less efficient for heavy editing than Evil's operator+motion
+  paradigm. Acceptable because the primary interaction is navigation, AI
+  queries, and org-mode — not raw text manipulation.
+
+** DR-003: Vertico over Ivy/Counsel
+
+  - Date :: 2026-06-04
+  - Chosen :: vertico + orderless + marginalia + consult
+  - Rejected :: ivy/counsel, helm, built-in completing-read
+
+  - Ivy/Counsel is mature but has a larger dependency footprint.
+  - Helm is powerful but heavy and slow to start.
+  - Built-in =completing-read= (Emacs 29+) is decent but lacks fuzzy matching.
+
+  Vertico + Orderless + Marginalia + Consult is the modern minimalist
+  stack. Each package does one thing and composes:
+  - =vertico=: vertical completion UI
+  - =orderless=: flexible, space-separated matching
+  - =marginalia=: rich annotations (file sizes, function signatures)
+  - =consult=: enhanced commands (=consult-buffer=, =consult-ripgrep=)
+
+  *Tradeoff:* Four packages instead of one. But each is small, maintained,
+  and independently replaceable.
+
+** DR-004: Eglot over lsp-mode
+
+  - Date :: 2026-06-04
+  - Chosen :: eglot (built-in)
+  - Rejected :: lsp-mode
+
+  - =eglot= ships with Emacs 29+. Zero install, zero config for most servers.
+  - =lsp-mode= has more features (lens, breadcrumbs, peek) but is heavier.
+  - In terminal Emacs (=emacs -nw=), many lsp-mode UI features don't render.
+  - For Python (the primary language), eglot + basedpyright is sufficient.
+
+  *Tradeoff:* Fewer features than lsp-mode. No code lens, no semantic
+  tokens. Acceptable for the terminal-first workflow.
+
+** DR-005: Straight.el over Elpaca / package.el
+
+  - Date :: 2026-06-04
+  - Chosen :: straight.el + use-package
+  - Rejected :: elpaca, built-in =package.el=
+
+  - =straight.el= is git-based — clones each package's repo directly.
+  - No package archive dependency (MELPA downtime doesn't block installs).
+  - Familiar: same backend Doom Emacs used.
+  - Reproducible: lockfiles available if needed.
+  - =use-package= integration is first-class.
+
+  *Tradeoff:* Slower first launch (clones many git repos). Acceptable
+  since it happens once.
+
+** DR-006: vterm + Ratty for Terminal Strategy
+
+  - Date :: 2026-06-04
+  - Chosen :: vterm (inside Emacs) + Ratty (outer GPU shell)
+  - Rejected :: tmux for pane management, Wezterm as primary terminal
+
+  The user explored two models:
+  1. tmux for session management + Emacs inside.
+  2. Emacs-native window management (=tab-bar-mode=, =winner-mode=) +
+     =emacs --daemon + emacsclient -nw= for session persistence.
+
+  Option 2 was chosen:
+  - =tab-bar-mode= provides workspace tabs (project tab, org tab, shell tab).
+  - =winner-mode= provides undo/redo for window layouts.
+  - =vterm= provides full terminal emulation inside Emacs buffers.
+  - =emacs --daemon= keeps everything alive between disconnects.
+  - Ratty wraps it all in a GPU-accelerated, 3D-capable terminal.
+
+  *Tradeoff:* No tmux detach/reattach. Solved by the emacs daemon.
+
+** DR-007: gptel as the AI Hub
+
+  - Date :: 2026-06-04
+  - Chosen :: gptel (center) + org-ai + aider.el + opencode (satellites)
+  - Rejected :: ellama as primary, individual package per provider
+
+  gptel provides a unified chat interface that works with Claude, Ollama,
+  OpenAI, Gemini, and any OpenAI-compatible API. org-ai uses gptel as its
+  backend, so AI blocks in org documents automatically use whatever
+  provider gptel has active.
+
+  aider and opencode are separate tools for separate workflows:
+  - aider: pair programming with git awareness.
+  - opencode: autonomous multi-step tasks via CLI.
+
+  The keybinding prefix =C-c ;= (=;= visually reads as /pause, think/)
+  makes the AI hub discoverable without conflicting with =C-c a= (agenda).
+
+  *Tradeoff:* Four packages instead of one. But each solves a distinct
+  problem that a chat-only interface cannot.
+
+** DR-008: Org-roam + Org-modern for Knowledge Management
+
+  - Date :: 2026-06-04
+  - Chosen :: org-roam v2 + org-modern
+  - Rejected :: denote, org-brain, plain org-mode
+
+  - org-roam provides bidirectional links, backlinks, and a database-
+    backed graph. Ideal for AI-generated content that needs to be
+    cross-referenced.
+  - org-modern provides prettier rendering (styled checkboxes, block
+    borders) without changing org-mode semantics.
+  - Both work in terminal Emacs (no child frames needed).
+
+** DR-009: No CUA Mode
+
+  - Date :: 2026-06-04
+  - Chosen :: Pure Emacs keys (no CUA)
+  - Rejected :: =cua-mode=, =cua-selection-mode=
+
+  Initially planned: =cua-selection-mode= (Ctrl+C/V/X only when region active)
+  + god-mode. The user decided to go fully native.
+
+  Rationale:
+  - Emacs is an application platform, not a document editor.
+  - The primary interaction is navigating, querying AI, and composing org
+    documents — not copy/pasting selected text.
+  - God mode already provides modifier-free access to all Emacs keys.
+  - CUA's =C-c=, =C-x= conflicts with Emacs prefix conventions would have
+    required workarounds (=C-S-x=).
+
+* Deferred Features
+
+  These were part of the original vision but are deferred for design clarity
+  after daily use of the foundation.
+
+** Phase 5: Context Engine (deferred)
+
+  A system that tracks the user's current project, active TODO, clocked
+  time, and recent buffers — and feeds this context to AI tools.
+
+  /Why deferred:/ Needs real-world usage data to design the right context
+  granularity. Too much context pollutes AI prompts; too little makes it
+  useless.
+
+** Phase 6: Clippy Assistant (deferred)
+
+  A nano-styled header-line character that provides contextual suggestions
+  and exposes the context engine to the user.
+
+  /Why deferred:/ Depends on the context engine. Designing the assistant
+  interaction model (passive vs active, character vs abstract, voice vs
+  keybinding) needs more clarity from daily use.
+
+** Phase 7: Voice Commands (deferred)
+
+  Speech-to-text via whisper.el or whisper-cpp, routed through Emacs
+  commands.
+
+  /Why deferred:/ Highest complexity, lowest immediate value. Needs the
+  context engine and assistant patterns to be solid first.
+
+* Future Exploration
+
+  - *Ratty RGP integration:* Build a ratatui widget or Emacs package that
+    renders 3D objects inline via the Ratty Graphics Protocol.
+  - *3D org visualizations:* Render org-roam graphs as 3D node networks
+    using RGP.
+  - *Provider-aware routing:* Auto-select Claude vs Ollama vs opencode
+    based on task type and quota availability.
+
+* Package Dependency Graph
+
+  #+begin_example
+  nano-emacs (no deps)
+  straight.el → use-package → all other packages
+
+  god-mode (no deps)
+  which-key (no deps)
+
+  vertico ──┐
+  orderless ┤
+  marginalia ┤ compose into the completion stack
+  consult  ──┤
+  cape     ──┘
+
+  eglot (built-in, no deps)
+  vterm (needs cmake + libvterm)
+  magit → transient, with-editor
+
+  org-roam → org-mode, emacsql
+  org-modern → org-mode
+  plantuml-mode → org-mode (babel)
+
+  gptel (no deps)
+  org-ai → gptel, websocket
+  aider.el → transient, markdown-mode, s.el
+  opencode → external CLI (no elisp deps)
+  #+end_example
