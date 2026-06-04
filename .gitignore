@@ -1,0 +1,13 @@
+straight/
+*.elc
+auto-save-list/
+recentf*
+places*
+history
+tramp
+eshell/
+eln-cache/
+url/
+server/
+transient/
+org-roam.db*
